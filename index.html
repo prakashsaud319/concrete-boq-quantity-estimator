@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Concrete & BOQ Quantity Estimator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef2f1; --surface:#ffffff; --surface2:#f7f8f7; --ink:#13201c; --muted:#5b6b64; --line:#dde5e1;
+  --teal:#0f766e; --teal-dark:#115e59; --teal-light:#ccfbf1; --amber:#d97706; --amber-bg:#fef3c7;
+  --orange:#ea580c; --radius:18px;
+  --shadow:0 10px 30px rgba(15,40,35,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0c1210; --surface:#16201c; --surface2:#1a2722; --ink:#e6efec; --muted:#9ab0a7; --line:#2a3a34; --teal:#2dd4bf; --teal-dark:#5eead4; --teal-light:#134e4a; --amber-bg:#451a03; --shadow:0 10px 30px rgba(0,0,0,.35);}
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth}
+body{margin:0;font-family:"IBM Plex Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,select,input{font:inherit;min-height:44px}
+h1,h2,h3{font-family:"Archivo",sans-serif;line-height:.95;letter-spacing:-.02em;margin:0}
+.mono{font-family:"IBM Plex Mono",monospace}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px 40px}
+
+/* HERO */
+.hero{margin:18px 0 0;background:#0f2e2a;color:#ecfdf5;border-radius:24px;overflow:hidden;position:relative}
+.hero-inner{padding:28px 26px 24px;display:grid;grid-template-columns:1.35fr .65fr;gap:24px}
+@media(max-width:760px){.hero-inner{grid-template-columns:1fr}}
+.hero h1{font-size:clamp(36px,6vw,62px);color:#fff}
+.hero h1 em{font-style:normal;color:#fbbf24}
+.hero p{color:#a7c8bf;line-height:1.6;max-width:560px;margin:14px 0 0;font-size:15.5px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.pills span{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border:1px solid rgba(255,255,255,.18);padding:8px 11px;border-radius:999px;color:#d1fae5;background:rgba(255,255,255,.06)}
+.hero-stats{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:18px}
+.hero-stats div{padding:12px 0;border-bottom:1px dashed rgba(255,255,255,.15)} .hero-stats div:last-child{border:none}
+.hero-stats b{font-family:"IBM Plex Mono";font-size:22px;color:#fff;display:block}
+.hero-stats small{color:#94b8ad;font-size:12.5px;line-height:1.4;display:block;margin-top:2px}
+.strip{display:flex;gap:0;background:#f59e0b;color:#451a03;font-weight:700;font-size:13px}
+.strip span{padding:10px 16px;flex:1;text-align:center;border-right:1px solid rgba(0,0,0,.08)} .strip span:last-child{border:none}
+@media(max-width:600px){.strip{flex-wrap:wrap}.strip span{flex:1 1 50%}}
+
+/* TABS */
+.tabs{display:flex;gap:8px;margin:22px 0 14px;flex-wrap:wrap}
+.tab{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);padding:11px 18px;border-radius:999px;font-weight:700;cursor:pointer;font-size:14.5px}
+.tab.active{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab small{font-weight:500;opacity:.7;margin-left:6px}
+
+/* LAYOUT */
+.grid{display:grid;grid-template-columns:400px 1fr;gap:16px;align-items:start}
+@media(max-width:880px){.grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card-pad{padding:20px}
+.card h2{font-size:22px} .card h3{font-size:16px}
+.label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;display:block}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field-grid .full{grid-column:1/-1}
+input[type=number],input[type=text],select{width:100%;border:1.5px solid var(--line);background:var(--surface2);border-radius:12px;padding:10px 12px;color:var(--ink);font-weight:600}
+input:focus,select:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:transparent}
+.unit-hint{font-size:12px;color:var(--muted);margin-top:5px}
+.seg{display:flex;background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:none;background:transparent;border-radius:9px;font-weight:700;cursor:pointer;padding:8px 4px;font-size:13px;color:var(--muted);min-height:38px}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.ratio-box{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:end;background:var(--amber-bg);border:1px solid #fde68a;border-radius:14px;padding:12px;margin-top:12px}
+@media(prefers-color-scheme:dark){.ratio-box{border-color:#78350f}}
+.ratio-box label{font-size:11px;font-weight:700;text-align:center;display:block;margin-bottom:6px}
+.ratio-box input{text-align:center;background:var(--surface)}
+input[type=range]{width:100%;accent-color:var(--teal);min-height:32px}
+.btn{border:none;cursor:pointer;border-radius:12px;font-weight:800;padding:13px 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-primary{background:var(--teal);color:#fff;width:100%} .btn-primary:hover{background:var(--teal-dark)}
+.btn-dark{background:var(--ink);color:var(--bg)} .btn-ghost{background:var(--surface2);border:1.5px solid var(--line);color:var(--ink)}
+.btn-amber{background:#f59e0b;color:#451a03}
+
+/* RESULTS */
+.big-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:700px){.big-stats{grid-template-columns:1fr 1fr}}
+.stat{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat b{font-family:"IBM Plex Mono";font-size:22px;display:block;line-height:1}
+.stat span{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-top:6px;line-height:1.3}
+.stat.highlight{background:#0f766e;border-color:#0f766e;color:#fff} .stat.highlight span{color:#99f6e4}
+.bar{height:14px;border-radius:999px;overflow:hidden;display:flex;margin:14px 0 6px;background:var(--line)}
+.bar i{display:block;height:100%} .bar .c{background:#0f766e}.bar .s{background:#f59e0b}.bar .a{background:#64748b}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)} .legend b{color:var(--ink)}
+.table{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px}
+.table th{text-align:left;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:10px 8px;border-bottom:2px solid var(--line)}
+.table td{padding:11px 8px;border-bottom:1px solid var(--line);font-weight:500} .table td:last-child,.table th:last-child{text-align:right;font-family:"IBM Plex Mono";font-weight:700}
+.formula{background:var(--surface2);border:1px dashed var(--line);border-radius:12px;padding:13px 14px;font-size:13px;line-height:1.7;color:var(--muted)} .formula b{color:var(--ink)}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.preset{font-size:13px;font-weight:700;border:1.5px solid var(--line);background:var(--surface);padding:9px 13px;border-radius:999px;cursor:pointer;min-height:40px}
+.preset:hover{border-color:var(--teal);color:var(--teal)}
+
+/* BOQ */
+.boq-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.boq-row{display:grid;grid-template-columns:36px 1.6fr .55fr .7fr .8fr .9fr 40px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+@media(max-width:760px){.boq-row{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;padding:14px 0}.boq-row .sn{display:none}}
+.boq-row input{padding:8px 10px;font-size:14px;min-height:40px}
+.boq-row .amt{font-family:"IBM Plex Mono";font-weight:700;text-align:right}
+.icon-btn{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);cursor:pointer;font-size:18px;line-height:1}
+.totals{margin-left:auto;max-width:380px;width:100%}
+.totals-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14.5px}
+.totals-row.grand{font-size:18px;font-weight:800;border-bottom:none;padding-top:14px} .totals-row.grand span:last-child{font-family:"IBM Plex Mono";color:var(--teal)}
+.ref-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px} @media(max-width:760px){.ref-grid{grid-template-columns:1fr}}
+.note{font-size:13px;color:var(--muted);line-height:1.6}
+.hidden{display:none!important}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:28px;background:#13201c;color:#fff;padding:12px 18px;border-radius:999px;font-weight:700;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:50;opacity:0;pointer-events:none;transition:.25s} .toast.show{opacity:1;bottom:36px}
+footer{font-size:12.5px;color:var(--muted);line-height:1.6;padding:6px 2px 10px}
+@media print{.tabs,.presets,.btn,.hero-stats{display:none!important} body{background:#fff} .card{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="hero-inner">
+      <div>
+        <div style="font-size:12px;font-weight:800;letter-spacing:.14em;color:#fbbf24">ESTIMATION • RATE ANALYSIS • SITE QUANTITIES</div>
+        <h1>Concrete &amp;<br>BOQ <em>Estimator</em></h1>
+        <p>Wet &amp; dry volume, cement bags, sand and aggregate for any mix — plus brickwork and plaster quantities — rolled straight into a BOQ summary you can price. Built for the way estimation is actually done on site in Nepal.</p>
+        <div class="pills"><span>M5 — M25 Mixes</span><span>Dry Vol × 1.54</span><span>50 kg Cement Bags</span><span>m³ &amp; ft³</span><span>NPR Pricing</span></div>
+      </div>
+      <div class="hero-stats">
+        <div><b>1.54</b><small>Dry volume factor — wet concrete × 1.54 accounts for voids &amp; shrinkage</small></div>
+        <div><b>1,440 kg/m³</b><small>Density of cement used for bag calculation (50 kg / bag)</small></div>
+        <div><b>1.33</b><small>Dry mortar factor for brickwork &amp; plaster (wet × 1.33)</small></div>
+      </div>
+    </div>
+    <div class="strip"><span>✓ No guesswork — formulas shown</span><span>✓ Add any item to BOQ</span><span>✓ Export as CSV</span><span>✓ Works in m &amp; mm</span></div>
+  </header>
+
+  <!-- TABS -->
+  <nav class="tabs" aria-label="Calculators">
+    <button class="tab active" data-tab="concrete">🧱 Concrete <small>mix design</small></button>
+    <button class="tab" data-tab="brick">Brickwork <small>bricks + mortar</small></button>
+    <button class="tab" data-tab="plaster">Plaster <small>12 / 15 / 20 mm</small></button>
+    <button class="tab" data-tab="boq">BOQ Summary <small id="boqCount">0 items</small></button>
+  </nav>
+
+  <!-- ============ CONCRETE ============ -->
+  <section id="panel-concrete">
+    <div class="presets">
+      <span style="font-weight:700;font-size:13px;align-self:center;color:var(--muted)">QUICK LOAD:</span>
+      <button class="preset" onclick="loadConcrete('slab')">RCC Slab 4.5 × 3.6 × 0.125 m</button>
+      <button class="preset" onclick="loadConcrete('footing')">Footing 1.2 × 1.2 × 0.3 m × 8 nos</button>
+      <button class="preset" onclick="loadConcrete('beam')">Beam 4.0 × 0.23 × 0.45 m × 6 nos</button>
+      <button class="preset" onclick="loadConcrete('pcc')">PCC Floor 5 × 4 × 0.075 m</button>
+    </div>
+    <div class="grid">
+      <div class="card card-pad">
+        <h2>Concrete quantity</h2>
+        <p class="note" style="margin:8px 0 16px">Enter one member, multiply by number of members. All results update live.</p>
+        <span class="label">Member type</span>
+        <div class="seg" id="memberSeg">
+          <button class="on" data-m="Slab">Slab</button><button data-m="Beam">Beam</button><button data-m="Column">Column</button><button data-m="Footing">Footing</button>
+        </div>
+        <div style="height:14px"></div>
+        <div class="field-grid">
+          <div><span class="label">Length (m)</span><input type="number" id="cL" value="4.5" step="0.01" min="0"><div class="unit-hint" id="cLft"></div></div>
+          <div><span class="label">Width / Breadth (m)</span><input type="number" id="cB" value="3.6" step="0.01" min="0"></div>
+          <div><span class="label">Depth / Height (m)</span><input type="number" id="cD" value="0.125" step="0.005" min="0"><div class="unit-hint">125 mm slab = 0.125 m</div></div>
+          <div><span class="label">No. of members</span><input type="number" id="cN" value="1" step="1" min="1"></div>
+          <div class="full"><span class="label">Concrete grade</span>
+            <select id="cMix">
+              <option value="1,5,10">M5 — 1 : 5 : 10 (lean / levelling)</option>
+              <option value="1,4,8">M7.5 — 1 : 4 : 8 (PCC, foundations)</option>
+              <option value="1,3,6">M10 — 1 : 3 : 6 (PCC floors, paths)</option>
+              <option value="1,2,4" selected>M15 — 1 : 2 : 4 (RCC slabs, beams)</option>
+              <option value="1,1.5,3">M20 — 1 : 1.5 : 3 (RCC columns, beams)</option>
+              <option value="1,1,2">M25 — 1 : 1 : 2 (heavy RCC)</option>
+              <option value="custom">Custom ratio…</option>
+            </select>
+          </div>
+        </div>
+        <div class="ratio-box" id="cRatioBox">
+          <div><label>CEMENT</label><input type="number" id="cRC" value="1" step="0.5"></div>
+          <div style="text-align:center;font-weight:800;font-size:20px;padding-bottom:10px">:</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>SAND</label><input type="number" id="cRS" value="2" step="0.5"></div><div><label>AGGREGATE</label><input type="number" id="cRA" value="4" step="0.5"></div></div>
+        </div>
+        <div style="margin-top:16px"><span class="label">Wastage — <span id="cWasteVal">5%</span></span><input type="range" id="cWaste" min="0" max="15" value="5" step="1"></div>
+        <div style="height:6px"></div>
+        <button class="btn btn-primary" onclick="addConcreteToBOQ()">＋ Add concrete to BOQ →</button>
+        <p class="note" style="margin-top:10px;text-align:center">Adds wet volume (m³) as one BOQ line. Edit its rate in the BOQ tab.</p>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card card-pad">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h3>Result — <span id="cResultTitle">M15 • Slab</span></h3><span class="mono" style="font-size:12px;color:var(--muted)" id="cRatioLabel">Ratio 1 : 2 : 4</span></div>
+          <div style="height:14px"></div>
+          <div class="big-stats">
+            <div class="stat highlight"><b id="rWet">2.03</b><span>Wet volume (m³)<br><span id="rWetFt"></span></span></div>
+            <div class="stat"><b id="rDry">3.12</b><span>Dry volume (m³)<br>Wet × 1.54</span></div>
+            <div class="stat"><b id="rBags">13</b><span>Cement bags (50 kg)<br><span id="rCementKg"></span></span></div>
+            <div class="stat"><b id="rWater">—</b><span>Water (litres)<br>at w/c = 0.50</span></div>
+          </div>
+          <div class="bar"><i class="c" id="barC"></i><i class="s" id="barS"></i><i class="a" id="barA"></i></div>
+          <div class="legend"><span>● <b>Cement</b> <span id="legC"></span></span><span>● <b>Sand</b> <span id="legS"></span></span><span>● <b>Aggregate</b> <span id="legA"></span></span></div>
+          <table class="table"><thead><tr><th>Material</th><th>Volume (m³)</th><th>Volume (ft³)</th><th>Quantity</th></tr></thead><tbody id="cTable"></tbody></table>
+          <div style="height:12px"></div>
+          <div class="formula" id="cFormula"></div>
+        </div>
+        <div class="card card-pad">
+          <h3>Standard mixes at a glance</h3>
+          <table class="table"><thead><tr><th>Grade</th><th>Ratio C:S:A</th><th>Cement bags / m³*</th><th>Typical use</th></tr></thead>
+          <tbody>
+            <tr><td>M5</td><td>1 : 5 : 10</td><td>~2.8</td><td style="text-align:left;font-family:inherit;font-weight:500">Levelling course</td></tr>
+            <tr><td>M10</td><td>1 : 3 : 6</td><td>~4.4</td><td style="text-align:left;font-family:inherit;font-weight:500">PCC floors, paths</td></tr>
+            <tr><td>M15</td><td>1 : 2 : 4</td><td>~6.3</td><td style="text-align:left;font-family:inherit;font-weight:500">RCC slab, beam, lintel</td></tr>
+            <tr><td>M20</td><td>1 : 1.5 : 3</td><td>~8.0</td><td style="text-align:left;font-family:inherit;font-weight:500">Columns, footings, stairs</td></tr>
+            <tr><td>M25</td><td>1 : 1 : 2</td><td>~11.1</td><td style="text-align:left;font-family:inherit;font-weight:500">Heavy RCC, water tanks</td></tr>
+          </tbody></table>
+          <p class="note" style="margin-top:8px">*Per 1 m³ wet concrete, dry factor 1.54, before wastage. Your live result above includes your wastage %.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BRICKWORK ============ -->
+  <section id="panel-brick" class="hidden">
+    <div class="grid">
+      <div class="card card-pad">
+        <h2>Brickwork quantity</h2>
+        <p class="note" style="margin:8px 0 16px">Counts bricks with mortar joints, then works out the mortar itself — cement bags and sand included.</p>
+        <div class="field-grid">
+          <div><span class="label">Wall length (m)</span><input type="number" id="bL" value="4" step="0.1"></div>
+          <div><span class="label">Wall height (m)</span><input type="number" id="bH" value="3" step="0.1"></div>
+          <div><span class="label">Wall thickness</span><select id="bT"><option value="0.23" selected>230 mm — double / 9″ wall</option><option value="0.115">115 mm — single / partition</option><option value="0.345">345 mm — 1½ brick wall</option></select></div>
+          <div><span class="label">No. of walls</span><input type="number" id="bN" value="1" step="1" min="1"></div>
+          <div class="full"><span class="label">Brick size (without mortar)</span><select id="bSize"><option value="0.23,0.11,0.07" selected>Nepal / India standard — 230 × 110 × 70 mm</option><option value="0.19,0.09,0.09">Modular — 190 × 90 × 90 mm</option><option value="0.225,0.107,0.067">Table-moulded — 225 × 107 × 67 mm</option></select></div>
+          <div><span class="label">Mortar ratio</span><select id="bRatio"><option value="1,3">1 : 3 (rich, damp areas)</option><option value="1,4" selected>1 : 4 (external walls)</option><option value="1,5">1 : 5</option><option value="1,6">1 : 6 (internal walls)</option></select></div>
+          <div><span class="label">Joint thickness</span><select id="bJoint"><option value="0.01" selected>10 mm</option><option value="0.012">12 mm</option></select></div>
+        </div>
+        <div style="margin-top:14px"><span class="label">Brick wastage / breakage — <span id="bWasteVal">5%</span></span><input type="range" id="bWaste" min="0" max="15" value="5"></div>
+        <button class="btn btn-primary" onclick="addBrickToBOQ()">＋ Add brickwork to BOQ →</button>
+        <p class="note" style="margin-top:10px;text-align:center">Adds wall volume (m³). Use “Add bricks” in the result to price bricks separately by number.</p>
+      </div>
+      <div class="card card-pad">
+        <h3>Result — Brickwork</h3><div style="height:14px"></div>
+        <div class="big-stats">
+          <div class="stat highlight"><b id="brBricks">—</b><span>Bricks required<br>incl. wastage</span></div>
+          <div class="stat"><b id="brVol">—</b><span>Wall volume (m³)</span></div>
+          <div class="stat"><b id="brBags">—</b><span>Cement bags<br>for mortar</span></div>
+          <div class="stat"><b id="brSand">—</b><span>Sand (m³)<br>for mortar</span></div>
+        </div>
+        <table class="table"><tbody id="bTable"></tbody></table>
+        <div style="height:12px"></div><div class="formula" id="bFormula"></div>
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn btn-ghost" style="flex:1" onclick="addBricksOnlyToBOQ()">＋ Add bricks (nos) to BOQ</button><button class="btn btn-ghost" style="flex:1" onclick="switchTab('plaster')">Next: Plaster →</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PLASTER ============ -->
+  <section id="panel-plaster" class="hidden">
+    <div class="grid">
+      <div class="card card-pad">
+        <h2>Plaster quantity</h2>
+        <p class="note" style="margin:8px 0 16px">For walls and ceilings. Deduct openings first, or use the deduction slider for doors &amp; windows.</p>
+        <div class="field-grid">
+          <div><span class="label">Length (m)</span><input type="number" id="pL" value="4" step="0.1"></div>
+          <div><span class="label">Height (m)</span><input type="number" id="pH" value="3" step="0.1"></div>
+          <div><span class="label">No. of surfaces</span><input type="number" id="pN" value="2" step="1" min="1"><div class="unit-hint">e.g. both faces of a wall = 2</div></div>
+          <div><span class="label">Thickness</span><select id="pT"><option value="0.012" selected>12 mm — internal wall</option><option value="0.015">15 mm — external / rough</option><option value="0.02">20 mm — ceiling / double coat</option><option value="0.006">6 mm — ceiling finish</option></select></div>
+          <div><span class="label">Mortar ratio</span><select id="pRatio"><option value="1,4" selected>1 : 4 (external)</option><option value="1,6">1 : 6 (internal)</option><option value="1,3">1 : 3 (ceiling / rich)</option><option value="1,5">1 : 5</option></select></div>
+          <div><span class="label">Deduction for openings</span><select id="pDed"><option value="0">None</option><option value="0.1">10%</option><option value="0.15" selected>15% — typical room</option><option value="0.2">20%</option><option value="0.3">30% — many openings</option></select></div>
+        </div>
+        <div style="margin-top:14px"><span class="label">Wastage — <span id="pWasteVal">10%</span></span><input type="range" id="pWaste" min="0" max="20" value="10"></div>
+        <button class="btn btn-primary" onclick="addPlasterToBOQ()">＋ Add plaster to BOQ →</button>
+        <p class="note" style="margin-top:10px;text-align:center">Adds net plaster area (m²) as one BOQ line.</p>
+      </div>
+      <div class="card card-pad">
+        <h3>Result — Plaster</h3><div style="height:14px"></div>
+        <div class="big-stats">
+          <div class="stat highlight"><b id="plArea">—</b><span>Net plaster area (m²)<br><span id="plAreaFt"></span></span></div>
+          <div class="stat"><b id="plWet">—</b><span>Wet mortar (m³)</span></div>
+          <div class="stat"><b id="plBags">—</b><span>Cement bags (50 kg)</span></div>
+          <div class="stat"><b id="plSand">—</b><span>Sand (m³)</span></div>
+        </div>
+        <table class="table"><tbody id="pTable"></tbody></table>
+        <div style="height:12px"></div><div class="formula" id="pFormula"></div>
+        <div style="margin-top:14px"><button class="btn btn-dark" style="width:100%" onclick="switchTab('boq')">Go to BOQ Summary → Price everything</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BOQ ============ -->
+  <section id="panel-boq" class="hidden">
+    <div class="card card-pad">
+      <div class="boq-head">
+        <div><h2 style="font-size:26px">Bill of Quantities</h2><p class="note" style="margin-top:6px">Quantities come from the calculators. Type your own rates (NPR) — amounts, subtotal and grand total update live.</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" onclick="addManualRow()">＋ Add item</button><button class="btn btn-amber" onclick="exportCSV()">⬇ Export CSV</button></div>
+      </div>
+      <div style="margin-top:16px;border-top:2px solid var(--line)">
+        <div class="boq-row" style="font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)"><span>#</span><span>Description</span><span>Unit</span><span>Qty</span><span>Rate (NPR)</span><span style="text-align:right">Amount</span><span></span></div>
+        <div id="boqRows"></div>
+        <div id="boqEmpty" class="note" style="padding:22px 0;text-align:center">No items yet. Calculate concrete, brickwork or plaster above and tap “Add to BOQ”, or add an item manually.</div>
+      </div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:18px;align-items:flex-start">
+        <div style="flex:1;min-width:220px">
+          <span class="label">Project / work name (for CSV export)</span>
+          <input type="text" id="projName" value="Residential Building — Quantity Estimate" style="margin-bottom:12px">
+          <div class="field-grid">
+            <div><span class="label">Contingency %</span><input type="number" id="contPct" value="0" step="1" min="0" max="20"></div>
+            <div><span class="label">VAT %</span><input type="number" id="vatPct" value="13" step="1" min="0" max="20"><div class="unit-hint">Nepal VAT = 13%. Set 0 if not applicable.</div></div>
+          </div>
+        </div>
+        <div class="totals">
+          <div class="totals-row"><span>Subtotal</span><span class="mono" id="tSub">NPR 0</span></div>
+          <div class="totals-row"><span>Contingency</span><span class="mono" id="tCont">NPR 0</span></div>
+          <div class="totals-row"><span>VAT</span><span class="mono" id="tVat">NPR 0</span></div>
+          <div class="totals-row grand"><span>Grand Total</span><span id="tGrand">NPR 0</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="ref-grid" style="margin-top:16px">
+      <div class="card card-pad"><h3>How to use this on a real estimate</h3><ol class="note" style="padding-left:18px;margin:10px 0 0;line-height:1.9"><li>Measure each member from the drawing — length × breadth × depth.</li><li>Pick the grade from the structural note (most house RCC here is M15–M20).</li><li>Add every member type to the BOQ, then add brickwork and plaster.</li><li>Fill rates from your district rate / latest quotation and export.</li><li>Keep wastage honest: 5% concrete, 5–10% bricks &amp; plaster is normal site practice.</li></ol></div>
+      <div class="card card-pad"><h3>Assumptions used everywhere</h3><ul class="note" style="padding-left:18px;margin:10px 0 0;line-height:1.9"><li>Cement density 1,440 kg/m³, bag = 50 kg.</li><li>Dry concrete factor 1.54, dry mortar factor 1.33.</li><li>Water at w/c 0.50 for concrete (adjust for grade &amp; slump on site).</li><li>Brick count uses brick size <i>with</i> mortar joint.</li><li>1 m³ = 35.315 ft³ &nbsp;•&nbsp; 1 m² = 10.764 ft².</li></ul></div>
+    </div>
+  </section>
+
+  <footer style="margin-top:22px">Standard estimation method — dry-volume analysis as taught for BOQ &amp; rate analysis. Always cross-check structural drawings and local district rates before ordering. Quantities include only the wastage you set.</footer>
+</div>
+<div class="toast" id="toast">Added to BOQ ✓</div>
+
+<script>
+var $=function(id){return document.getElementById(id)};
+function fmt(n,d){ if(!isFinite(n)) return "—"; return n.toLocaleString('en-IN',{minimumFractionDigits:d||0,maximumFractionDigits:d||0}); }
+function fmt2(n){return fmt(n,2)} function money(n){return "NPR "+fmt(Math.round(n))}
+var FT3=35.3147;
+
+/* TABS */
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('active',t.dataset.tab===name)});
+  ['concrete','brick','plaster','boq'].forEach(function(p){$('panel-'+p).classList.toggle('hidden',p!==name)});
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('.tab').forEach(function(t){t.addEventListener('click',function(){switchTab(t.dataset.tab)})});
+
+/* ---------- CONCRETE ---------- */
+var memberType='Slab';
+document.querySelectorAll('#memberSeg button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#memberSeg button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');memberType=b.dataset.m;calcConcrete();})});
+$('cMix').addEventListener('change',function(){
+  if(this.value!=='custom'){var p=this.value.split(',');$('cRC').value=p[0];$('cRS').value=p[1];$('cRA').value=p[2];}
+  calcConcrete();
+});
+function loadConcrete(k){
+  var presets={slab:[4.5,3.6,0.125,1,'1,2,4','Slab'],footing:[1.2,1.2,0.3,8,'1,1.5,3','Footing'],beam:[4,0.23,0.45,6,'1,2,4','Beam'],pcc:[5,4,0.075,1,'1,3,6','Slab']};
+  var p=presets[k]; $('cL').value=p[0];$('cB').value=p[1];$('cD').value=p[2];$('cN').value=p[3];$('cMix').value=p[4];
+  var r=p[4].split(',');$('cRC').value=r[0];$('cRS').value=r[1];$('cRA').value=r[2];
+  document.querySelectorAll('#memberSeg button').forEach(function(x){x.classList.toggle('on',x.dataset.m===p[5])}); memberType=p[5];
+  calcConcrete();
+}
+var lastConcrete=null;
+function calcConcrete(){
+  var L=parseFloat($('cL').value)||0,B=parseFloat($('cB').value)||0,D=parseFloat($('cD').value)||0,N=parseFloat($('cN').value)||0;
+  var C=parseFloat($('cRC').value)||0,S=parseFloat($('cRS').value)||0,A=parseFloat($('cRA').value)||0;
+  var waste=(parseFloat($('cWaste').value)||0)/100; $('cWasteVal').textContent=$('cWaste').value+'%';
+  $('cLft').textContent=L?('≈ '+(L*3.28084).toFixed(2)+' ft'):'';
+  var wet=L*B*D*N, dry=wet*1.54, total=C+S+A||1;
+  var cemVol=dry*C/total, sandVol=dry*S/total, aggVol=dry*A/total;
+  var cemKg=cemVol*1440, bags=cemKg/50;
+  var f=1+waste;
+  lastConcrete={wet:wet,dry:dry,bags:bags*f,cemKg:cemKg*f,sand:sandVol*f,agg:aggVol*f,C:C,S:S,A:A,member:memberType,grade:$('cMix').selectedIndex>=0?$('cMix').options[$('cMix').selectedIndex].text.split(' —')[0]:''};
+  $('cResultTitle').textContent=lastConcrete.grade+' • '+memberType+(N>1?(' × '+N):'');
+  $('cRatioLabel').textContent='Ratio '+C+' : '+S+' : '+A;
+  $('rWet').textContent=fmt2(wet); $('rWetFt').textContent=fmt(wet*FT3,1)+' ft³';
+  $('rDry').textContent=fmt2(dry);
+  $('rBags').textContent=fmt(Math.ceil(bags*f)); $('rCementKg').textContent=fmt(cemKg*f)+' kg total';
+  $('rWater').textContent=fmt(cemKg*f*0.5);
+  $('barC').style.width=(C/total*100)+'%'; $('barS').style.width=(S/total*100)+'%'; $('barA').style.width=(A/total*100)+'%';
+  $('legC').textContent=fmt2(cemVol*f)+' m³'; $('legS').textContent=fmt2(sandVol*f)+' m³'; $('legA').textContent=fmt2(aggVol*f)+' m³';
+  $('cTable').innerHTML=
+    '<tr><td>Cement</td><td>'+fmt2(cemVol*f)+'</td><td>'+fmt(cemVol*f*FT3,1)+'</td><td>'+fmt(Math.ceil(bags*f))+' bags</td></tr>'+
+    '<tr><td>Sand</td><td>'+fmt2(sandVol*f)+'</td><td>'+fmt(sandVol*f*FT3,1)+'</td><td>'+fmt(sandVol*f*FT3,1)+' ft³</td></tr>'+
+    '<tr><td>Aggregate (coarse)</td><td>'+fmt2(aggVol*f)+'</td><td>'+fmt(aggVol*f*FT3,1)+'</td><td>'+fmt(aggVol*f*FT3,1)+' ft³</td></tr>'+
+    '<tr><td>Water (w/c 0.50)</td><td>—</td><td>—</td><td>'+fmt(cemKg*f*0.5)+' litres</td></tr>';
+  function dim(n){return String(parseFloat(n.toFixed(3)))}
+  $('cFormula').innerHTML='<b>Worked:</b> Wet vol = '+dim(L)+' × '+dim(B)+' × '+dim(D)+' × '+N+' = <b>'+fmt2(wet)+' m³</b> &nbsp;•&nbsp; Dry = '+fmt2(wet)+' × 1.54 = <b>'+fmt2(dry)+' m³</b> &nbsp;•&nbsp; Cement = '+fmt2(dry)+' × '+C+'/'+total+' × 1440 ÷ 50 × '+f.toFixed(2)+' (wastage) = '+fmt(bags*f,1)+' → <b>'+fmt(Math.ceil(bags*f))+' bags</b> (rounded up, incl. '+$('cWaste').value+'% wastage) &nbsp;•&nbsp; Water = '+fmt(cemKg*f)+' kg cement × 0.50 = <b>'+fmt(cemKg*f*0.5)+' litres</b>';
+}
+['cL','cB','cD','cN','cRC','cRS','cRA','cWaste'].forEach(function(id){$(id).addEventListener('input',calcConcrete)});
+
+/* ---------- BRICKWORK ---------- */
+var lastBrick=null;
+function calcBrick(){
+  var L=parseFloat($('bL').value)||0,H=parseFloat($('bH').value)||0,T=parseFloat($('bT').value)||0,N=parseFloat($('bN').value)||1;
+  var sz=$('bSize').value.split(',').map(Number), j=parseFloat($('bJoint').value)||0.01;
+  var ratio=$('bRatio').value.split(',').map(Number), rc=ratio[0], rs=ratio[1];
+  var waste=(parseFloat($('bWaste').value)||0)/100; $('bWasteVal').textContent=$('bWaste').value+'%';
+  var wallVol=L*H*T*N;
+  var brickVol=sz[0]*sz[1]*sz[2];
+  var brickWith=(sz[0]+j)*(sz[1]+j)*(sz[2]+j);
+  var nos=wallVol/brickWith;
+  var nosW=Math.ceil(nos*(1+waste));
+  var mortarWet=wallVol-(nos*brickVol);
+  var mortarDry=mortarWet*1.33, tot=rc+rs;
+  var cemVol=mortarDry*rc/tot, sandVol=mortarDry*rs/tot;
+  var bags=cemVol*1440/50;
+  lastBrick={wallVol:wallVol,nos:nosW,bags:bags,sand:sandVol,ratio:rc+':'+rs,T:T};
+  $('brBricks').textContent=fmt(nosW); $('brVol').textContent=fmt2(wallVol);
+  $('brBags').textContent=fmt(Math.ceil(bags)); $('brSand').textContent=fmt2(sandVol);
+  $('bTable').innerHTML=
+    '<tr><td>Wall volume</td><td></td><td>'+fmt2(wallVol)+' m³</td></tr>'+
+    '<tr><td>Brick size with '+Math.round(j*1000)+' mm joint</td><td></td><td>'+Math.round((sz[0]+j)*1000)+' × '+Math.round((sz[1]+j)*1000)+' × '+Math.round((sz[2]+j)*1000)+' mm</td></tr>'+
+    '<tr><td>Bricks (before wastage)</td><td></td><td>'+fmt(Math.ceil(nos))+' nos</td></tr>'+
+    '<tr><td>Mortar — wet / dry</td><td></td><td>'+fmt2(mortarWet)+' / '+fmt2(mortarDry)+' m³</td></tr>'+
+    '<tr><td>Cement for mortar ('+rc+':'+rs+')</td><td></td><td>'+fmt(Math.ceil(bags))+' bags</td></tr>'+
+    '<tr><td>Sand for mortar</td><td></td><td>'+fmt2(sandVol)+' m³ ('+fmt(sandVol*FT3,1)+' ft³)</td></tr>';
+  $('bFormula').innerHTML='<b>Worked:</b> Bricks = wall vol ÷ brick-with-joint vol = '+fmt2(wallVol)+' ÷ '+brickWith.toFixed(5)+' = <b>'+fmt(Math.ceil(nos))+' nos</b> → <b>'+fmt(nosW)+'</b> with '+$('bWaste').value+'% breakage. Mortar dry = (wall vol − bricks × brick vol) × 1.33 = <b>'+fmt2(mortarDry)+' m³</b>.';
+}
+['bL','bH','bT','bN','bSize','bRatio','bJoint','bWaste'].forEach(function(id){$(id).addEventListener('input',calcBrick);$(id).addEventListener('change',calcBrick)});
+
+/* ---------- PLASTER ---------- */
+var lastPlaster=null;
+function calcPlaster(){
+  var L=parseFloat($('pL').value)||0,H=parseFloat($('pH').value)||0,N=parseFloat($('pN').value)||1;
+  var T=parseFloat($('pT').value)||0.012, ded=parseFloat($('pDed').value)||0;
+  var ratio=$('pRatio').value.split(',').map(Number), rc=ratio[0], rs=ratio[1];
+  var waste=(parseFloat($('pWaste').value)||0)/100; $('pWasteVal').textContent=$('pWaste').value+'%';
+  var gross=L*H*N, area=gross*(1-ded);
+  var wet=area*T, dry=wet*1.33, tot=rc+rs;
+  var cemVol=dry*rc/tot*(1+waste), sandVol=dry*rs/tot*(1+waste);
+  var bags=cemVol*1440/50;
+  lastPlaster={area:area,bags:bags,sand:sandVol,wet:wet,T:T*1000,ratio:rc+':'+rs};
+  $('plArea').textContent=fmt2(area); $('plAreaFt').textContent=fmt(area*10.7639,1)+' ft²';
+  $('plWet').textContent=fmt(wet,3); $('plBags').textContent=fmt(Math.ceil(bags)); $('plSand').textContent=fmt2(sandVol);
+  $('pTable').innerHTML=
+    '<tr><td>Gross area</td><td></td><td>'+fmt2(gross)+' m²</td></tr>'+
+    '<tr><td>After '+(ded*100)+'% deduction</td><td></td><td>'+fmt2(area)+' m²</td></tr>'+
+    '<tr><td>Mortar — wet / dry</td><td></td><td>'+fmt(wet,3)+' / '+fmt(dry,3)+' m³</td></tr>'+
+    '<tr><td>Cement ('+rc+':'+rs+')</td><td></td><td>'+fmt(Math.ceil(bags))+' bags</td></tr>'+
+    '<tr><td>Sand</td><td></td><td>'+fmt2(sandVol)+' m³ ('+fmt(sandVol*FT3,1)+' ft³)</td></tr>';
+  $('pFormula').innerHTML='<b>Worked:</b> Area = '+fmt2(L)+' × '+fmt2(H)+' × '+N+' × (1 − '+(ded*100)+'%) = <b>'+fmt2(area)+' m²</b> &nbsp;•&nbsp; Wet mortar = area × '+(T*1000)+' mm = <b>'+fmt(wet,3)+' m³</b> &nbsp;•&nbsp; Dry = × 1.33, split '+rc+':'+rs+', +'+$('pWaste').value+'% wastage.';
+}
+['pL','pH','pN','pT','pRatio','pDed','pWaste'].forEach(function(id){$(id).addEventListener('input',calcPlaster);$(id).addEventListener('change',calcPlaster)});
+
+/* ---------- BOQ ---------- */
+var boq=[
+  {desc:'PCC M10 (1:3:6) in foundation — example, edit or delete',unit:'m³',qty:0,rate:14500},
+];
+function renderBOQ(){
+  var wrap=$('boqRows'); wrap.innerHTML='';
+  $('boqEmpty').style.display=boq.length?'none':'block';
+  $('boqCount').textContent=boq.length+(boq.length===1?' item':' items');
+  boq.forEach(function(r,i){
+    var row=document.createElement('div'); row.className='boq-row';
+    row.innerHTML='<span class="sn mono" style="text-align:center;color:var(--muted)">'+(i+1)+'</span>'+
+      '<input type="text" value="'+r.desc.replace(/"/g,'&quot;')+'" data-f="desc" data-i="'+i+'" aria-label="Description">'+
+      '<input type="text" value="'+r.unit+'" data-f="unit" data-i="'+i+'" aria-label="Unit">'+
+      '<input type="number" step="0.01" value="'+r.qty+'" data-f="qty" data-i="'+i+'" aria-label="Quantity">'+
+      '<input type="number" step="10" value="'+r.rate+'" data-f="rate" data-i="'+i+'" aria-label="Rate">'+
+      '<span class="amt">'+fmt((+r.qty||0)*(+r.rate||0))+'</span>'+
+      '<button class="icon-btn" onclick="removeRow('+i+')" aria-label="Remove item">×</button>';
+    wrap.appendChild(row);
+  });
+  wrap.querySelectorAll('input').forEach(function(inp){inp.addEventListener('input',function(){var i=+inp.dataset.i,f=inp.dataset.f; boq[i][f]=(f==='desc'||f==='unit')?inp.value:(parseFloat(inp.value)||0); renderTotalsOnly(inp);});});
+  calcTotals();
+}
+function renderTotalsOnly(changed){
+  // update only the amount cell of the changed row, then totals (avoid losing focus)
+  if(changed){var row=changed.closest('.boq-row'); var i=+changed.dataset.i; if(row) row.querySelector('.amt').textContent=fmt((+boq[i].qty||0)*(+boq[i].rate||0));}
+  calcTotals();
+}
+function calcTotals(){
+  var sub=boq.reduce(function(s,r){return s+(+r.qty||0)*(+r.rate||0)},0);
+  var cont=sub*(parseFloat($('contPct').value)||0)/100;
+  var vat=(sub+cont)*(parseFloat($('vatPct').value)||0)/100;
+  $('tSub').textContent=money(sub); $('tCont').textContent=money(cont); $('tVat').textContent=money(vat); $('tGrand').textContent=money(sub+cont+vat);
+}
+function removeRow(i){boq.splice(i,1);renderBOQ();}
+function addManualRow(){boq.push({desc:'New item — describe the work',unit:'m³',qty:0,rate:0});renderBOQ();switchTab('boq');}
+function pushBOQ(item){boq.push(item);renderBOQ();toast('Added to BOQ ✓ — ' + item.desc);}
+function addConcreteToBOQ(){ if(!lastConcrete) calcConcrete(); pushBOQ({desc:'Concrete '+lastConcrete.grade+' — '+lastConcrete.member+' ('+lastConcrete.C+' : '+lastConcrete.S+' : '+lastConcrete.A+')',unit:'m³',qty:+lastConcrete.wet.toFixed(2),rate:18500}); }
+function addBrickToBOQ(){ if(!lastBrick) calcBrick(); pushBOQ({desc:'Brickwork in cement mortar '+lastBrick.ratio+', '+Math.round(lastBrick.T*1000)+' mm wall',unit:'m³',qty:+lastBrick.wallVol.toFixed(2),rate:16500}); }
+function addBricksOnlyToBOQ(){ if(!lastBrick) calcBrick(); pushBOQ({desc:'Bricks — first class, supplied (from brickwork calc)',unit:'nos',qty:lastBrick.nos,rate:18}); switchTab('boq'); }
+function addPlasterToBOQ(){ if(!lastPlaster) calcPlaster(); pushBOQ({desc:'Cement plaster '+lastPlaster.T+' mm thick, '+lastPlaster.ratio+' mortar',unit:'m²',qty:+lastPlaster.area.toFixed(2),rate:650}); }
+['contPct','vatPct'].forEach(function(id){$(id).addEventListener('input',calcTotals)});
+function toast(msg){var t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2200);}
+function exportCSV(){
+  var lines=[['Project',$('projName').value],[''],['S.N.','Description','Unit','Qty','Rate (NPR)','Amount (NPR)']];
+  boq.forEach(function(r,i){lines.push([i+1,'"'+String(r.desc).replace(/"/g,'""')+'"',r.unit,r.qty,r.rate,Math.round((+r.qty||0)*(+r.rate||0))])});
+  var sub=boq.reduce(function(s,r){return s+(+r.qty||0)*(+r.rate||0)},0);
+  var cont=sub*(parseFloat($('contPct').value)||0)/100, vat=(sub+cont)*(parseFloat($('vatPct').value)||0)/100;
+  lines.push(['','','','','Subtotal',Math.round(sub)],['','','','','Contingency',Math.round(cont)],['','','','','VAT',Math.round(vat)],['','','','','GRAND TOTAL',Math.round(sub+cont+vat)]);
+  var csv=lines.map(function(l){return l.join(',')}).join('\n');
+  var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='BOQ-estimate.csv'; a.click(); URL.revokeObjectURL(a.href);
+  toast('CSV downloaded ✓');
+}
+
+/* INIT */
+calcConcrete(); calcBrick(); calcPlaster(); renderBOQ();
+</script>
+</body>
+</html>
